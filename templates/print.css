@@ -1,0 +1,113 @@
+/* Print optimized CSS for PDF generation */
+
+@page {
+    size: A4;
+    margin: 2cm;
+    @bottom-center {
+        content: counter(page);
+    }
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.5;
+    color: #333;
+    background-color: #fff;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    color: #111;
+    page-break-after: avoid;
+}
+
+h1 {
+    font-size: 24pt;
+    border-bottom: 2px solid #ccc;
+    padding-bottom: 5px;
+    margin-top: 2em;
+}
+
+/* Ensure code blocks look nice and wrap correctly */
+pre {
+    background-color: #f6f8fa;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 10px;
+    white-space: pre-wrap;       /* wrap long lines safely */
+    overflow-wrap: break-word;   /* break long unbroken strings */
+    word-break: normal;          /* explicitly allow normal word breaks */
+    font-family: "Courier New", Courier, monospace;
+    font-size: 10pt;
+}
+
+code {
+    font-family: "Courier New", Courier, monospace;
+    background-color: #f6f8fa;
+    padding: 2px 4px;
+    border-radius: 3px;
+}
+
+/* Reset to prevent double-box styling when code is inside pre */
+pre code {
+    background-color: transparent;
+    border: none;
+    padding: 0;
+    border-radius: 0;
+}
+
+p {
+    margin-bottom: 1em;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-bottom: 1em;
+    page-break-inside: avoid;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+th {
+    background-color: #f2f2f2;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+    page-break-inside: avoid;
+}
+
+blockquote {
+    border-left: 4px solid #ccc;
+    margin-left: 0;
+    padding-left: 1em;
+    color: #666;
+    page-break-inside: avoid;
+}
+
+/* Force chapter beginnings to start on a new page, but avoid blank first pages */
+.chapter-container:not(:first-child) {
+    break-before: page;
+    page-break-before: always;
+}
+
+/* Ensure parsed lesson boundaries format properly resolving structural overlaps cleanly */
+.lesson-section {
+    margin-top: 3rem;
+    margin-bottom: 2rem;
+}
+
+/* Ensure deduplicated titles maintain clean padding preventing orphans deeply safely */
+.lesson-title {
+    font-size: 1.6rem;
+    margin-bottom: 1.5rem;
+    color: #222;
+    page-break-after: avoid;
+    break-after: avoid;
+}

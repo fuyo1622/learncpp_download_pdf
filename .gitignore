@@ -1,0 +1,8 @@
+workspaces/raw_html/
+workspaces/cleaned_html/
+workspaces/merged_html/
+workspaces/output_pdfs/
+workspaces/manifest.json
+__pycache__/
+*.pyc
+*.corrupt
