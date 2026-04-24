@@ -6,3 +6,4 @@ workspaces/manifest.json
 __pycache__/
 *.pyc
 *.corrupt
+.test_tmp/

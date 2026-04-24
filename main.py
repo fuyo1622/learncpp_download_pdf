@@ -24,6 +24,7 @@ def main():
     parser.add_argument("--clean", action="store_true", help="Wipe the existing output directory and start fresh.")
     parser.add_argument("--per-chapter-pdf", action="store_true", help="Generate one PDF per chapter instead of a single book.")
     parser.add_argument("--pdf-name", default="LearnCpp_Master.pdf", help="Output filename for the combined book PDF.")
+    parser.add_argument("--html-only", "--no-pdf", action="store_true", help="Write merged HTML files and skip PDF rendering.")
     
     args = parser.parse_args()
     

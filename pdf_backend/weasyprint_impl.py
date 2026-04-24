@@ -1,9 +1,8 @@
 import logging
+import subprocess
+import sys
 from pathlib import Path
 from typing import Optional, Dict, Any
-
-from weasyprint import HTML, CSS
-from weasyprint.logger import LOGGER as WEASYPRINT_LOGGER
 
 from .base import BasePDFGenerator
 
@@ -17,8 +16,7 @@ class WeasyPrintGenerator(BasePDFGenerator):
 
     def _configure_logger(self):
         """Suppress non-critical CSS/font warnings to prevent console flooding."""
-        # WeasyPrint can be extremely verbose if it encounters unsupported CSS or missing fonts
-        WEASYPRINT_LOGGER.setLevel(logging.ERROR)
+        logging.getLogger("weasyprint").setLevel(logging.ERROR)
 
     def generate_pdf(self, html_path: Path, output_pdf_path: Path) -> Path:
         """
@@ -36,22 +34,44 @@ class WeasyPrintGenerator(BasePDFGenerator):
         if output_pdf_path.parent:
             output_pdf_path.parent.mkdir(parents=True, exist_ok=True)
 
-        css_files = []
+        css_path_arg = ""
         if self.config and 'css_path' in self.config:
             css_path = Path(self.config['css_path'])
             if css_path.exists():
-                css_files.append(CSS(filename=str(css_path)))
+                css_path_arg = str(css_path)
             else:
                 logging.getLogger(__name__).warning(f"Provided CSS file not found: {css_path.absolute()}")
 
-        try:
-            # Load the HTML
-            html = HTML(filename=str(html_path))
-            
-            # Generate the PDF
-            html.write_pdf(target=str(output_pdf_path), stylesheets=css_files if css_files else None)
-            
+        render_script = Path(__file__).with_name("render_pdf.py")
+        command = [
+            sys.executable,
+            str(render_script),
+            str(html_path),
+            str(output_pdf_path),
+            str(html_path.parent),
+        ]
+        if css_path_arg:
+            command.append(css_path_arg)
+
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode == 0:
             return output_pdf_path
-        except Exception as e:
-            # Wrap in generic RuntimeError so the caller doesn't need to import WeasyPrint specifically
-            raise RuntimeError(f"WeasyPrint rendering failed: {str(e)}") from e
+
+        log_path = output_pdf_path.with_suffix(".weasyprint.log")
+        log_path.write_text(
+            "STDOUT:\n" + (result.stdout or "") + "\n\nSTDERR:\n" + (result.stderr or ""),
+            encoding="utf-8",
+        )
+        killed_codes = {137, -9}
+        if result.returncode in killed_codes:
+            raise RuntimeError(
+                "WeasyPrint was killed, possibly due to memory pressure. "
+                f"Generated HTML was kept at {html_path}. Try --per-chapter-pdf or --smoke-test. "
+                f"Full renderer log: {log_path}"
+            )
+        stderr_summary = (result.stderr or result.stdout or "").strip().splitlines()[-5:]
+        raise RuntimeError(
+            "WeasyPrint subprocess failed with exit code "
+            f"{result.returncode}. Full renderer log: {log_path}. "
+            f"Summary: {' | '.join(stderr_summary)}"
+        )

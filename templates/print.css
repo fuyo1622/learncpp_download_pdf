@@ -12,12 +12,12 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     font-size: 11pt;
     line-height: 1.5;
-    color: #333;
-    background-color: #fff;
+    color: #222 !important;
+    background: #fff !important;
 }
 
 h1, h2, h3, h4, h5, h6 {
-    color: #111;
+    color: #111 !important;
     page-break-after: avoid;
 }
 
@@ -30,8 +30,8 @@ h1 {
 
 /* Ensure code blocks look nice and wrap correctly */
 pre {
-    background-color: #f6f8fa;
-    border: 1px solid #ddd;
+    background-color: #f7f7f7 !important;
+    border: 1px solid #cfcfcf;
     border-radius: 4px;
     padding: 10px;
     white-space: pre-wrap;       /* wrap long lines safely */
@@ -43,17 +43,39 @@ pre {
 
 code {
     font-family: "Courier New", Courier, monospace;
-    background-color: #f6f8fa;
+    background-color: #f7f7f7 !important;
+    color: #111 !important;
     padding: 2px 4px;
     border-radius: 3px;
 }
 
 /* Reset to prevent double-box styling when code is inside pre */
 pre code {
-    background-color: transparent;
+    background-color: transparent !important;
     border: none;
     padding: 0;
     border-radius: 0;
+}
+
+.numbered-code .code-line {
+    display: flex;
+    align-items: flex-start;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.numbered-code .code-line::before {
+    content: attr(data-line-number);
+    flex: 0 0 3em;
+    text-align: right;
+    margin-right: 1em;
+    color: #666;
+}
+
+.numbered-code .line-content {
+    flex: 1;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 p {
@@ -80,6 +102,8 @@ th {
 img {
     max-width: 100%;
     height: auto;
+    display: inline-block !important;
+    visibility: visible !important;
     page-break-inside: avoid;
 }
 
@@ -97,6 +121,41 @@ blockquote {
     page-break-before: always;
 }
 
+.toc {
+    break-after: page;
+    page-break-after: always;
+}
+
+.toc h1 {
+    margin-top: 0;
+}
+
+.toc a {
+    color: #111 !important;
+    text-decoration: none;
+}
+
+.toc a::after {
+    content: leader(".") target-counter(attr(href), page);
+}
+
+.toc ol {
+    list-style: none;
+    padding-left: 0;
+}
+
+.toc-lessons {
+    margin: 0.25rem 0 0.75rem 1.5rem;
+}
+
+.toc-chapter > a {
+    font-weight: 700;
+}
+
+.toc-lesson {
+    font-weight: 400;
+}
+
 /* Ensure parsed lesson boundaries format properly resolving structural overlaps cleanly */
 .lesson-section {
     margin-top: 3rem;
@@ -110,4 +169,39 @@ blockquote {
     color: #222;
     page-break-after: avoid;
     break-after: avoid;
+}
+
+details,
+details[open],
+summary,
+[role="tabpanel"],
+.tab-panel-label,
+.embedded-placeholder,
+.cpp-note {
+    display: block !important;
+    visibility: visible !important;
+    color: #222 !important;
+    background: #fff !important;
+}
+
+summary {
+    font-weight: 700;
+}
+
+.tab-panel-label {
+    margin: 1rem 0 0.25rem;
+    padding: 0.2rem 0.4rem;
+    border-left: 3px solid #777;
+    font-weight: 700;
+}
+
+.embedded-placeholder {
+    border: 1px solid #bbb;
+    padding: 0.75rem;
+    margin: 1rem 0;
+    background: #f7f7f7 !important;
+}
+
+a {
+    color: #064f8f !important;
 }

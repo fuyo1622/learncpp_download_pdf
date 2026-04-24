@@ -72,7 +72,9 @@ class Pipeline:
         self._phase_clean()
         self._phase_merge()
         
-        if self.args.per_chapter_pdf:
+        if self.args.html_only:
+            self._phase_pdf_combined(render_pdf=False)
+        elif self.args.per_chapter_pdf:
             self._phase_pdf_chapters()
         else:
             self._phase_pdf_combined()
@@ -203,7 +205,7 @@ class Pipeline:
                     c_path_str = page_info.get("cleaned_html_path")
                     if c_path_str:
                         c_path = self.output_dir / c_path_str
-                        ordered_lessons.append((c_path, page_info.get("title", "")))
+                        ordered_lessons.append((c_path, page_info.get("title", ""), url))
                 
                 output_filename = f"{chapter_id}.html"
                 merged_path = self.merger.merge_chapter(
@@ -255,10 +257,10 @@ class Pipeline:
                 logger.error(f"Exception rendering PDF for chapter {chapter_id}: {e.__class__.__name__} - {str(e)}")
                 self.manifest.update_chapter(chapter_id, status=ChapterStatus.ERROR, error_msg=f"{e.__class__.__name__}: {str(e)}")
 
-    def _phase_pdf_combined(self):
-        logger.info("PHASE: PDF Generation (Combined Book)")
+    def _phase_pdf_combined(self, render_pdf: bool = True):
+        logger.info("PHASE: PDF Generation (Combined Book)" if render_pdf else "PHASE: HTML Merge (Combined Book)")
         book_status = self.manifest.data["book"].get("status")
-        if book_status in [BookStatus.PDF_GENERATED.value]:
+        if render_pdf and book_status in [BookStatus.PDF_GENERATED.value]:
             logger.info("Combined book PDF already generated.")
             return
             
@@ -289,6 +291,10 @@ class Pipeline:
                 merged_html_path=rel_master_html_path,
                 error_msg=None
             )
+
+            if not render_pdf:
+                logger.info(f"HTML-only mode complete: {master_html_path}")
+                return
             
             logger.info("Rendering Master Book PDF via Weasyprint (This may use significant RAM)...")
             master_pdf_path = self.output_dir / "output_pdfs" / "book" / self.args.pdf_name
