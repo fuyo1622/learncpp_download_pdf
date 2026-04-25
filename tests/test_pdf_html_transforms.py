@@ -1,8 +1,11 @@
 import unittest
 from pathlib import Path
+from subprocess import CompletedProcess
+from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 
+from pdf_backend.weasyprint_impl import WeasyPrintGenerator
 from parser.cleaner import clean_html
 from process.merger import Merger
 
@@ -27,12 +30,15 @@ return 0;</code></pre>
         details = soup.find("details")
         self.assertIsNotNone(details)
         self.assertTrue(details.has_attr("open"))
+        self.assertEqual(details["aria-expanded"], "true")
         self.assertIn("Answer text", soup.get_text(" "))
 
         lines = soup.select("pre.numbered-code .code-line")
         self.assertEqual([line["data-line-number"] for line in lines], ["1", "2", "3"])
         self.assertEqual(soup.select_one(".line-content").get_text(), "int main()")
         self.assertNotIn("line-no", str(soup))
+        code_children = soup.select_one("pre.numbered-code code").contents
+        self.assertFalse(any(child == "\n" for child in code_children))
 
     def test_skips_complex_code_with_multiline_span(self):
         html = """
@@ -52,6 +58,8 @@ int x;</code></pre>
           <div class="entry-content">
             <button aria-controls="gcc">GCC</button>
             <div id="gcc" role="tabpanel" hidden aria-hidden="true" style="display: none">gcc text</div>
+            <a href="#ordinary-section">See section</a>
+            <h2 id="ordinary-section">Ordinary section</h2>
             <img data-src="/images/pic.png" loading="lazy">
             <iframe src="https://www.youtube.com/embed/abc123"></iframe>
           </div>
@@ -63,6 +71,9 @@ int x;</code></pre>
         self.assertFalse(panel.has_attr("hidden"))
         self.assertFalse(panel.has_attr("aria-hidden"))
         self.assertIsNotNone(soup.find(class_="tab-panel-label"))
+        previous = soup.find(id="ordinary-section").find_previous_sibling()
+        previous_class = previous.get("class") if hasattr(previous, "get") else None
+        self.assertNotEqual(previous_class, ["tab-panel-label"])
         self.assertEqual(soup.find("img")["src"], "https://www.learncpp.com/images/pic.png")
         self.assertIsNone(soup.find("iframe"))
         self.assertEqual(
@@ -122,6 +133,45 @@ class MergerTests(unittest.TestCase):
         self.assertIsNotNone(soup.find("nav", id="table-of-contents"))
         self.assertIsNotNone(soup.find("a", href="#lesson-1-1__quiz"))
         self.assertIsNotNone(soup.find("a", href="#lesson-1-2__quiz"))
+
+
+class WeasyPrintErrorTests(unittest.TestCase):
+    def _write_input_html(self):
+        temp_root = Path.cwd() / ".test_tmp" / "weasyprint_case"
+        temp_root.mkdir(parents=True, exist_ok=True)
+        html_path = temp_root / "input.html"
+        html_path.write_text("<html><body>PDF</body></html>", encoding="utf-8")
+        return html_path, temp_root / "out.pdf"
+
+    def test_generic_nonzero_error_includes_return_code_summary_and_hint(self):
+        html_path, output_path = self._write_input_html()
+        generator = WeasyPrintGenerator()
+        result = CompletedProcess(args=[], returncode=1, stdout="out line", stderr="first\nlast")
+
+        with patch("pdf_backend.weasyprint_impl.subprocess.run", return_value=result):
+            with self.assertRaises(RuntimeError) as caught:
+                generator.generate_pdf(html_path, output_path)
+
+        message = str(caught.exception)
+        self.assertIn("exit code 1", message)
+        self.assertIn("last", message)
+        self.assertIn("may be due to memory pressure", message)
+        self.assertIn("--per-chapter-pdf", message)
+        self.assertIn("--smoke-test", message)
+
+    def test_killed_return_code_uses_suspected_oom_wording(self):
+        html_path, output_path = self._write_input_html()
+        generator = WeasyPrintGenerator()
+        result = CompletedProcess(args=[], returncode=-9, stdout="", stderr="killed")
+
+        with patch("pdf_backend.weasyprint_impl.subprocess.run", return_value=result):
+            with self.assertRaises(RuntimeError) as caught:
+                generator.generate_pdf(html_path, output_path)
+
+        message = str(caught.exception)
+        self.assertIn("was killed", message)
+        self.assertIn("possibly due to memory pressure", message)
+        self.assertIn("--per-chapter-pdf", message)
 
 
 if __name__ == "__main__":

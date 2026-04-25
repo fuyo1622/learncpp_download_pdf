@@ -171,12 +171,6 @@ def _preserve_tab_panels(cleaned_root: Tag) -> None:
         label = control.get_text(separator=" ", strip=True)
         if panel_id and label:
             labels_by_panel_id[panel_id] = label
-    for control in cleaned_root.find_all("a", href=True):
-        href = control.get("href", "")
-        if href.startswith("#") and len(href) > 1:
-            label = control.get_text(separator=" ", strip=True)
-            if label:
-                labels_by_panel_id[href[1:]] = label
     for panel in cleaned_root.find_all(attrs={"aria-labelledby": True}):
         panel_id = panel.get("id")
         tab = cleaned_root.find(id=panel.get("aria-labelledby"))
@@ -232,8 +226,6 @@ def _number_code_blocks(cleaned_root: Tag) -> None:
                 content.append(child.extract())
             line.append(content)
             code.append(line)
-            if line_number != len(lines):
-                code.append("\n")
 
 def clean_html(raw_html: str, base_url: str) -> str:
     soup = BeautifulSoup(raw_html, 'lxml')
@@ -271,6 +263,7 @@ def clean_html(raw_html: str, base_url: str) -> str:
 
     for details in cleaned_root.find_all("details"):
         details["open"] = ""
+        details["aria-expanded"] = "true"
 
     _unhide_print_content(cleaned_root)
     _normalize_lazy_images(cleaned_root, base_url)

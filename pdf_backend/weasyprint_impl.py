@@ -63,15 +63,19 @@ class WeasyPrintGenerator(BasePDFGenerator):
             encoding="utf-8",
         )
         killed_codes = {137, -9}
+        fallback_hint = (
+            "If this occurred during full Master PDF generation, it may be due to memory pressure; "
+            "try --per-chapter-pdf or --smoke-test. Generated HTML or chapter outputs may still be usable."
+        )
         if result.returncode in killed_codes:
             raise RuntimeError(
                 "WeasyPrint was killed, possibly due to memory pressure. "
                 f"Generated HTML was kept at {html_path}. Try --per-chapter-pdf or --smoke-test. "
-                f"Full renderer log: {log_path}"
+                f"Full renderer log: {log_path}. {fallback_hint}"
             )
         stderr_summary = (result.stderr or result.stdout or "").strip().splitlines()[-5:]
         raise RuntimeError(
             "WeasyPrint subprocess failed with exit code "
             f"{result.returncode}. Full renderer log: {log_path}. "
-            f"Summary: {' | '.join(stderr_summary)}"
+            f"Summary: {' | '.join(stderr_summary)}. {fallback_hint}"
         )
